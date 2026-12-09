@@ -13,10 +13,16 @@ const player = { x: 80, y: 150, speed: 4, size: 30 };
 const water = { level: 300, min: 180, max: 460, speed: 3 };
 
 const animals = [
-    { x: 180, y: 250, emoji: "🐦", min: 180, max: 330, zone: "Upper Marsh" },
-    { x: 380, y: 350, emoji: "🐟", min: 280, max: 460, zone: "Deep Water" },
-    { x: 580, y: 270, emoji: "🐸", min: 230, max: 400, zone: "Reed Zone" },
-    { x: 750, y: 400, emoji: "🦆", min: 250, max: 430, zone: "Deep Water" }
+    { x: 180, y: 250, emoji: "🐦", min: 180, max: 330 },
+    { x: 380, y: 350, emoji: "🐟", min: 280, max: 460 },
+    { x: 580, y: 270, emoji: "🐸", min: 230, max: 400 },
+    { x: 750, y: 400, emoji: "🦆", min: 250, max: 430 }
+];
+
+const hazards = [
+    { x: 300, y: 190, radius: 18, speed: 2 },
+    { x: 550, y: 320, radius: 18, speed: -2.5 },
+    { x: 720, y: 150, radius: 18, speed: 1.8 }
 ];
 
 const keys = {};
@@ -54,6 +60,13 @@ function startLevel() {
     player.y = 150;
     water.level = 300;
 
+    hazards[0].x = 300;
+    hazards[0].speed = 2;
+    hazards[1].x = 550;
+    hazards[1].speed = -2.5;
+    hazards[2].x = 720;
+    hazards[2].speed = 1.8;
+
     gameRunning = true;
     drawGame();
 }
@@ -75,23 +88,6 @@ function updateWater() {
     water.level = Math.max(water.min, Math.min(water.max, water.level));
 }
 
-function drawHabitats() {
-    ctx.fillStyle = "rgba(82, 145, 70, 0.35)";
-    ctx.fillRect(0, 110, 300, 410);
-
-    ctx.fillStyle = "rgba(70, 130, 180, 0.25)";
-    ctx.fillRect(300, 110, 300, 410);
-
-    ctx.fillStyle = "rgba(180, 150, 70, 0.25)";
-    ctx.fillRect(600, 110, 300, 410);
-
-    ctx.fillStyle = "#173b25";
-    ctx.font = "15px Arial";
-    ctx.fillText("UPPER MARSH", 75, 135);
-    ctx.fillText("DEEP WATER", 390, 135);
-    ctx.fillText("REED ZONE", 690, 135);
-}
-
 function drawAnimals() {
     let safeCount = 0;
 
@@ -103,12 +99,45 @@ function drawAnimals() {
         ctx.font = "30px Arial";
         ctx.fillText(animal.emoji, animal.x, animal.y);
 
-        ctx.font = "12px Arial";
+        ctx.font = "13px Arial";
         ctx.fillStyle = safe ? "#14532d" : "#b91c1c";
         ctx.fillText(safe ? "SAFE" : "AT RISK", animal.x - 5, animal.y + 16);
     });
 
     return safeCount;
+}
+
+function updateHazards() {
+    hazards.forEach(hazard => {
+        hazard.x += hazard.speed;
+
+        if (hazard.x < 100 || hazard.x > canvas.width - 30) {
+            hazard.speed *= -1;
+        }
+    });
+}
+
+function drawHazards() {
+    hazards.forEach(hazard => {
+        ctx.fillStyle = "#6b3030";
+        ctx.beginPath();
+        ctx.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ff8c42";
+        ctx.font = "19px Arial";
+        ctx.fillText("!", hazard.x - 4, hazard.y + 7);
+    });
+}
+
+function checkHazardCollision() {
+    return hazards.some(hazard => {
+        const dx = player.x + 15 - hazard.x;
+        const dy = player.y + 15 - hazard.y;
+
+        return Math.sqrt(dx * dx + dy * dy) <
+            hazard.radius + 15;
+    });
 }
 
 function drawGame() {
@@ -119,14 +148,16 @@ function drawGame() {
     ctx.fillStyle = "#a5d6a7";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    drawHabitats();
     updatePlayer();
     updateWater();
+    updateHazards();
 
     ctx.fillStyle = "#2389a8";
     ctx.fillRect(0, water.level, canvas.width, canvas.height - water.level);
 
     const safeCount = drawAnimals();
+
+    drawHazards();
 
     ctx.fillStyle = "#f4d35e";
     ctx.beginPath();
@@ -135,23 +166,34 @@ function drawGame() {
 
     ctx.fillStyle = "#103b2b";
     ctx.font = "bold 18px Arial";
-    ctx.fillText("LEVEL 3 - ECOSYSTEM CHALLENGE", 20, 30);
+    ctx.fillText("LEVEL 4 - DYNAMIC HAZARDS", 20, 30);
     ctx.fillText("Protected Species: " + safeCount + " / 4", 20, 60);
     ctx.fillText("Water Level: " + water.level, 20, 90);
 
+    if (checkHazardCollision()) {
+        gameRunning = false;
+        ctx.fillStyle = "rgba(120, 0, 0, 0.9)";
+        ctx.fillRect(180, 200, 540, 100);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 28px Arial";
+        ctx.fillText("POLLUTION HAZARD HIT!", 270, 260);
+        return;
+    }
+
     if (safeCount === animals.length) {
+        gameRunning = false;
+
         ctx.fillStyle = "rgba(20, 83, 45, 0.95)";
         ctx.fillRect(180, 200, 540, 100);
 
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 28px Arial";
-        ctx.fillText("LEVEL 3 COMPLETED!", 290, 260);
-
-        gameRunning = false;
+        ctx.fillText("LEVEL 4 COMPLETED!", 290, 260);
         return;
     }
 
     requestAnimationFrame(drawGame);
 }
 
-console.log("Wetland Keeper - Level 3 Ready");
+console.log("Wetland Keeper - Level 4 Ready");
