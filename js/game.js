@@ -28,6 +28,12 @@ const water = {
     speed: 3
 };
 
+const wildlife = [
+    { x: 250, y: 220, type: "🐦", speed: 1.2 },
+    { x: 450, y: 360, type: "🐟", speed: 1.8 },
+    { x: 650, y: 250, type: "🐸", speed: 1 }
+];
+
 const keys = {};
 let gameRunning = false;
 
@@ -52,11 +58,11 @@ document.getElementById("backButton").addEventListener("click", () => {
     menu.classList.remove("hidden");
 });
 
-window.addEventListener("keydown", (event) => {
+window.addEventListener("keydown", event => {
     keys[event.key.toLowerCase()] = true;
 });
 
-window.addEventListener("keyup", (event) => {
+window.addEventListener("keyup", event => {
     keys[event.key.toLowerCase()] = false;
 });
 
@@ -77,6 +83,20 @@ function updateWater() {
     water.level = Math.max(water.min, Math.min(water.max, water.level));
 }
 
+function drawWildlife() {
+    ctx.font = "30px Arial";
+
+    wildlife.forEach(animal => {
+        ctx.fillText(animal.type, animal.x, animal.y);
+
+        animal.x += animal.speed;
+
+        if (animal.x > canvas.width - 30 || animal.x < 30) {
+            animal.speed *= -1;
+        }
+    });
+}
+
 function drawGame() {
     if (!gameRunning) return;
 
@@ -91,6 +111,8 @@ function drawGame() {
     ctx.fillStyle = "#2389a8";
     ctx.fillRect(0, water.level, canvas.width, canvas.height - water.level);
 
+    drawWildlife();
+
     ctx.fillStyle = "#f4d35e";
     ctx.beginPath();
     ctx.arc(player.x + 17, player.y + 17, 17, 0, Math.PI * 2);
@@ -98,11 +120,10 @@ function drawGame() {
 
     ctx.fillStyle = "#173b25";
     ctx.font = "18px Arial";
-    ctx.fillText("WASD / Arrow Keys: Move", 20, 30);
-    ctx.fillText("Q: Lower Water | E: Raise Water", 20, 55);
-    ctx.fillText("Water Level: " + Math.round((water.level / canvas.height) * 100) + "%", 20, 80);
+    ctx.fillText("Move: WASD / Arrow Keys", 20, 30);
+    ctx.fillText("Water: Q Lower | E Raise", 20, 55);
 
     requestAnimationFrame(drawGame);
 }
 
-console.log("Wetland Keeper - Water Management Ready");
+console.log("Wetland Keeper - Wildlife System Ready");
