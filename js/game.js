@@ -13,11 +13,7 @@ const menu = document.getElementById("menu");
 const gameArea = document.getElementById("gameArea");
 const instructions = document.getElementById("instructions");
 
-const player = {
-    x: 100,
-    y: 350,
-    speed: 4
-};
+const player = { x: 100, y: 350, speed: 4 };
 
 const water = {
     level: 300,
@@ -27,14 +23,17 @@ const water = {
 };
 
 const wildlife = [
-    { x: 250, y: 220, type: "🐦", safeMin: 180, safeMax: 330, endangered: false },
-    { x: 450, y: 360, type: "🐟", safeMin: 280, safeMax: 460, endangered: false },
-    { x: 650, y: 250, type: "🐸", safeMin: 230, safeMax: 400, endangered: false }
+    { x: 250, y: 220, type: "🐦", safeMin: 180, safeMax: 330 },
+    { x: 450, y: 360, type: "🐟", safeMin: 280, safeMax: 460 },
+    { x: 650, y: 250, type: "🐸", safeMin: 230, safeMax: 400 }
 ];
 
 const keys = {};
+
 let gameRunning = false;
+let score = 0;
 let protectedCount = 0;
+let previousProtectedCount = 0;
 
 document.getElementById("startButton").addEventListener("click", () => {
     menu.classList.add("hidden");
@@ -84,27 +83,43 @@ function updateWater() {
 
 function drawWildlife() {
     protectedCount = 0;
-    ctx.font = "30px Arial";
 
     wildlife.forEach(animal => {
-        animal.endangered =
-            water.level < animal.safeMin ||
-            water.level > animal.safeMax;
+        const safe =
+            water.level >= animal.safeMin &&
+            water.level <= animal.safeMax;
 
-        if (!animal.endangered) protectedCount++;
-
-        ctx.fillText(animal.type, animal.x, animal.y);
-
-        ctx.fillStyle = animal.endangered ? "#c62828" : "#176b36";
-        ctx.font = "13px Arial";
-        ctx.fillText(
-            animal.endangered ? "AT RISK!" : "SAFE",
-            animal.x - 5,
-            animal.y + 15
-        );
+        if (safe) protectedCount++;
 
         ctx.font = "30px Arial";
+        ctx.fillText(animal.type, animal.x, animal.y);
+
+        ctx.font = "13px Arial";
+        ctx.fillStyle = safe ? "#176b36" : "#c62828";
+        ctx.fillText(safe ? "SAFE" : "AT RISK!", animal.x - 5, animal.y + 15);
     });
+
+    if (protectedCount > previousProtectedCount) {
+        score += 100 * (protectedCount - previousProtectedCount);
+    }
+
+    previousProtectedCount = protectedCount;
+}
+
+function drawHUD() {
+    ctx.fillStyle = "rgba(8, 43, 32, 0.9)";
+    ctx.fillRect(0, 0, canvas.width, 105);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 18px Arial";
+
+    ctx.fillText("LEVEL: " + GAME_CONFIG.currentLevel + " / 5", 20, 30);
+    ctx.fillText("SCORE: " + score, 250, 30);
+    ctx.fillText("PROTECTED: " + protectedCount + " / 3", 480, 30);
+
+    ctx.font = "15px Arial";
+    ctx.fillText("WATER LEVEL: " + Math.round((water.level / canvas.height) * 100) + "%", 20, 65);
+    ctx.fillText("WASD / ARROWS: MOVE | Q: LOWER WATER | E: RAISE WATER", 20, 90);
 }
 
 function drawGame() {
@@ -128,13 +143,9 @@ function drawGame() {
     ctx.arc(player.x + 17, player.y + 17, 17, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#173b25";
-    ctx.font = "18px Arial";
-    ctx.fillText("Move: WASD / Arrow Keys", 20, 30);
-    ctx.fillText("Water: Q Lower | E Raise", 20, 55);
-    ctx.fillText("Protected Species: " + protectedCount + " / " + wildlife.length, 20, 80);
+    drawHUD();
 
     requestAnimationFrame(drawGame);
 }
 
-console.log("Wetland Keeper - Species Protection Ready");
+console.log("Wetland Keeper - Score and HUD Ready");
