@@ -2,6 +2,10 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+if (!canvas || !ctx) {
+  throw new Error("Game canvas not found. Check index.html.");
+}
+
 const player = { x: 450, y: 450, radius: 15, speed: 4 };
 const keys = {};
 
@@ -46,14 +50,23 @@ function createLevel() {
 }
 
 document.addEventListener("keydown", e => {
-  keys[e.key.toLowerCase()] = true;
+  const key = e.key.toLowerCase();
 
-  if (e.key.toLowerCase() === "q") waterLevel = Math.max(0, waterLevel - 5);
-  if (e.key.toLowerCase() === "e") waterLevel = Math.min(100, waterLevel + 5);
-
-  if (e.key.toLowerCase() === "p" && running && !gameOver && !gameWon) {
-    togglePause();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+    e.preventDefault();
   }
+
+  keys[key] = true;
+
+  if (key === "q" && running && !paused && !gameOver && !gameWon) {
+    waterLevel = Math.max(0, waterLevel - 5);
+  }
+
+  if (key === "e" && running && !paused && !gameOver && !gameWon) {
+    waterLevel = Math.min(100, waterLevel + 5);
+  }
+
+  if (key === "p") togglePause();
 });
 
 document.addEventListener("keyup", e => {
@@ -61,9 +74,11 @@ document.addEventListener("keyup", e => {
 });
 
 function startLevel(level) {
-  if (level > unlockedLevel || level > 5) return;
+  if (level < 1 || level > unlockedLevel || level > 5) return;
 
-  if (animationId !== null) cancelAnimationFrame(animationId);
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
+  }
 
   currentLevel = level;
   player.x = 450;
@@ -75,8 +90,10 @@ function startLevel(level) {
   paused = false;
   running = true;
 
+  Object.keys(keys).forEach(key => keys[key] = false);
+
   createLevel();
-  gameLoop();
+  animationId = requestAnimationFrame(gameLoop);
 }
 
 function togglePause() {
@@ -85,8 +102,10 @@ function togglePause() {
   paused = !paused;
 
   if (!paused) {
-    gameLoop();
+    animationId = requestAnimationFrame(gameLoop);
   } else {
+    if (animationId !== null) cancelAnimationFrame(animationId);
+    animationId = null;
     draw();
   }
 }
@@ -104,7 +123,10 @@ function update() {
 
   hazards.forEach(h => {
     h.x += h.speed;
-    if (h.x < h.r || h.x > canvas.width - h.r) h.speed *= -1;
+
+    if (h.x < h.r || h.x > canvas.width - h.r) {
+      h.speed *= -1;
+    }
 
     if (Math.hypot(player.x - h.x, player.y - h.y) < player.radius + h.r) {
       gameOver = true;
@@ -142,12 +164,14 @@ function draw() {
   ctx.fillText("Protected: " + animals.filter(a =>
     waterLevel >= a.min && waterLevel <= a.max
   ).length + "/" + animals.length, 20, 110);
-  ctx.fillText("Press P to pause/resume", 20, 135);
+  ctx.fillText("Move: WASD / Arrows | Water: Q / E | Pause: P", 20, 135);
 
   animals.forEach(a => {
     const safe = waterLevel >= a.min && waterLevel <= a.max;
+
     ctx.font = "30px Arial";
     ctx.fillText(a.emoji, a.x, a.y);
+
     ctx.font = "12px Arial";
     ctx.fillStyle = safe ? "green" : "red";
     ctx.fillText(safe ? "SAFE" : "AT RISK", a.x - 15, a.y + 15);
@@ -173,16 +197,16 @@ function draw() {
     ctx.fillStyle = "white";
     ctx.font = "bold 36px Arial";
 
-    let message = "PAUSED";
-    if (gameOver) message = "GAME OVER!";
-    if (gameWon) message = "LEVEL COMPLETED!";
-
-    ctx.fillText(message, canvas.width / 2, canvas.height / 2);
+    ctx.fillText(
+      paused ? "PAUSED" : gameWon ? "LEVEL COMPLETED!" : "GAME OVER!",
+      canvas.width / 2,
+      canvas.height / 2
+    );
 
     ctx.font = "18px Arial";
     ctx.fillText(
-      paused ? "Press P or Resume to continue" :
-      gameWon ? "Use Next Level to continue" : "Use Restart to try again",
+      paused ? "Press P to resume" :
+      gameWon ? "Next level unlocked!" : "Restart to try again",
       canvas.width / 2,
       canvas.height / 2 + 40
     );
@@ -192,12 +216,17 @@ function draw() {
 }
 
 function gameLoop() {
-  if (!running || paused) return;
+  animationId = null;
+
+  if (!running || paused || gameOver || gameWon) {
+    draw();
+    return;
+  }
 
   update();
   draw();
 
-  if (running && !paused && !gameOver && !gameWon) {
+  if (!gameOver && !gameWon && !paused) {
     animationId = requestAnimationFrame(gameLoop);
   }
 }
@@ -206,19 +235,17 @@ const startButton = document.getElementById("startButton");
 if (startButton) startButton.addEventListener("click", () => startLevel(1));
 
 const restartButton = document.getElementById("restartButton");
-if (restartButton) restartButton.addEventListener("click", () => startLevel(currentLevel));
+if (restartButton) {
+  restartButton.addEventListener("click", () => startLevel(currentLevel));
+}
 
 const pauseButton = document.getElementById("pauseButton");
-if (pauseButton) {
-  pauseButton.addEventListener("click", togglePause);
-}
+if (pauseButton) pauseButton.addEventListener("click", togglePause);
 
 const nextButton = document.getElementById("nextLevelButton");
 if (nextButton) {
   nextButton.addEventListener("click", () => {
-    if (gameWon && currentLevel < 5) {
-      startLevel(currentLevel + 1);
-    }
+    if (gameWon && currentLevel < 5) startLevel(currentLevel + 1);
   });
 }
 
