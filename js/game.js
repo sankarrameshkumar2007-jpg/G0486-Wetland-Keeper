@@ -1,199 +1,183 @@
 
-"use strict";
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const menu = document.getElementById("menu");
-const gameArea = document.getElementById("gameArea");
-const instructions = document.getElementById("instructions");
-
-const player = { x: 80, y: 150, speed: 4, size: 30 };
-
-const water = { level: 300, min: 180, max: 460, speed: 3 };
+const player = { x: 450, y: 450, radius: 15, speed: 4 };
+let waterLevel = 50;
+let score = 0;
+let gameOver = false;
+let gameWon = false;
+let running = false;
 
 const animals = [
-    { x: 180, y: 250, emoji: "🐦", min: 180, max: 330 },
-    { x: 380, y: 350, emoji: "🐟", min: 280, max: 460 },
-    { x: 580, y: 270, emoji: "🐸", min: 230, max: 400 },
-    { x: 750, y: 400, emoji: "🦆", min: 250, max: 430 }
+  { x: 150, y: 150, emoji: "🐦", min: 35, max: 75 },
+  { x: 350, y: 220, emoji: "🐟", min: 55, max: 90 },
+  { x: 600, y: 160, emoji: "🐸", min: 40, max: 80 },
+  { x: 780, y: 280, emoji: "🦆", min: 30, max: 70 }
 ];
 
 const hazards = [
-    { x: 300, y: 190, radius: 18, speed: 2 },
-    { x: 550, y: 320, radius: 18, speed: -2.5 },
-    { x: 720, y: 150, radius: 18, speed: 1.8 }
+  { x: 100, y: 330, r: 20, speed: 3 },
+  { x: 350, y: 100, r: 18, speed: -3.5 },
+  { x: 650, y: 350, r: 22, speed: 4 },
+  { x: 800, y: 200, r: 18, speed: -3.2 }
 ];
 
 const keys = {};
-let gameRunning = false;
 
-document.getElementById("startButton").addEventListener("click", startLevel);
+document.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
 
-document.getElementById("instructionsButton").addEventListener("click", () => {
-    instructions.classList.remove("hidden");
+  if (e.key.toLowerCase() === "q") {
+    waterLevel = Math.max(0, waterLevel - 5);
+  }
+  if (e.key.toLowerCase() === "e") {
+    waterLevel = Math.min(100, waterLevel + 5);
+  }
 });
 
-document.getElementById("closeInstructions").addEventListener("click", () => {
-    instructions.classList.add("hidden");
+document.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
 });
 
-document.getElementById("backButton").addEventListener("click", () => {
-    gameRunning = false;
-    gameArea.classList.add("hidden");
-    menu.classList.remove("hidden");
-});
+function startGame() {
+  player.x = 450;
+  player.y = 450;
+  waterLevel = 50;
+  score = 0;
+  gameOver = false;
+  gameWon = false;
+  running = true;
 
-window.addEventListener("keydown", event => {
-    keys[event.key.toLowerCase()] = true;
-});
+  hazards[0].x = 100;
+  hazards[1].x = 350;
+  hazards[2].x = 650;
+  hazards[3].x = 800;
 
-window.addEventListener("keyup", event => {
-    keys[event.key.toLowerCase()] = false;
-});
-
-function startLevel() {
-    menu.classList.add("hidden");
-    gameArea.classList.remove("hidden");
-
-    player.x = 80;
-    player.y = 150;
-    water.level = 300;
-
-    hazards[0].x = 300;
-    hazards[0].speed = 2;
-    hazards[1].x = 550;
-    hazards[1].speed = -2.5;
-    hazards[2].x = 720;
-    hazards[2].speed = 1.8;
-
-    gameRunning = true;
-    drawGame();
+  requestAnimationFrame(gameLoop);
 }
 
-function updatePlayer() {
-    if (keys["w"] || keys["arrowup"]) player.y -= player.speed;
-    if (keys["s"] || keys["arrowdown"]) player.y += player.speed;
-    if (keys["a"] || keys["arrowleft"]) player.x -= player.speed;
-    if (keys["d"] || keys["arrowright"]) player.x += player.speed;
+function update() {
+  if (!running || gameOver || gameWon) return;
 
-    player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
-    player.y = Math.max(110, Math.min(canvas.height - player.size, player.y));
+  if (keys["arrowleft"] || keys["a"]) player.x -= player.speed;
+  if (keys["arrowright"] || keys["d"]) player.x += player.speed;
+  if (keys["arrowup"] || keys["w"]) player.y -= player.speed;
+  if (keys["arrowdown"] || keys["s"]) player.y += player.speed;
+
+  player.x = Math.max(15, Math.min(canvas.width - 15, player.x));
+  player.y = Math.max(15, Math.min(canvas.height - 15, player.y));
+
+  hazards.forEach(h => {
+    h.x += h.speed;
+    if (h.x < h.r || h.x > canvas.width - h.r) {
+      h.speed *= -1;
+    }
+
+    const dx = player.x - h.x;
+    const dy = player.y - h.y;
+
+    if (Math.hypot(dx, dy) < player.radius + h.r) {
+      gameOver = true;
+    }
+  });
+
+  const protectedAnimals = animals.filter(a =>
+    waterLevel >= a.min && waterLevel <= a.max
+  ).length;
+
+  score = protectedAnimals * 100;
+
+  if (protectedAnimals === animals.length) {
+    gameWon = true;
+  }
 }
 
-function updateWater() {
-    if (keys["q"]) water.level -= water.speed;
-    if (keys["e"]) water.level += water.speed;
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    water.level = Math.max(water.min, Math.min(water.max, water.level));
-}
+  ctx.fillStyle = "#b9e6c4";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-function drawAnimals() {
-    let safeCount = 0;
+  ctx.fillStyle = "#6bb9df";
+  ctx.fillRect(0, canvas.height - waterLevel * 4, canvas.width, waterLevel * 4);
 
-    animals.forEach(animal => {
-        const safe = water.level >= animal.min && water.level <= animal.max;
+  ctx.fillStyle = "#173f2b";
+  ctx.font = "bold 22px Arial";
+  ctx.fillText("LEVEL 5 - FINAL WETLAND CHALLENGE", 20, 30);
 
-        if (safe) safeCount++;
+  ctx.font = "16px Arial";
+  ctx.fillText("Score: " + score, 20, 60);
+  ctx.fillText("Water: " + waterLevel + "%", 20, 85);
+  ctx.fillText("Protect all 4 species. Avoid pollution!", 20, 110);
 
-        ctx.font = "30px Arial";
-        ctx.fillText(animal.emoji, animal.x, animal.y);
+  animals.forEach(a => {
+    const safe = waterLevel >= a.min && waterLevel <= a.max;
 
-        ctx.font = "13px Arial";
-        ctx.fillStyle = safe ? "#14532d" : "#b91c1c";
-        ctx.fillText(safe ? "SAFE" : "AT RISK", animal.x - 5, animal.y + 16);
-    });
+    ctx.font = "30px Arial";
+    ctx.fillText(a.emoji, a.x, a.y);
 
-    return safeCount;
-}
+    ctx.font = "12px Arial";
+    ctx.fillStyle = safe ? "green" : "red";
+    ctx.fillText(safe ? "SAFE" : "AT RISK", a.x - 15, a.y + 15);
+  });
 
-function updateHazards() {
-    hazards.forEach(hazard => {
-        hazard.x += hazard.speed;
+  hazards.forEach(h => {
+    ctx.beginPath();
+    ctx.fillStyle = "#55352a";
+    ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = "18px Arial";
+    ctx.fillText("☣️", h.x - 10, h.y + 6);
+  });
 
-        if (hazard.x < 100 || hazard.x > canvas.width - 30) {
-            hazard.speed *= -1;
-        }
-    });
-}
+  ctx.beginPath();
+  ctx.fillStyle = "#ffcf33";
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#604600";
+  ctx.stroke();
 
-function drawHazards() {
-    hazards.forEach(hazard => {
-        ctx.fillStyle = "#6b3030";
-        ctx.beginPath();
-        ctx.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#ff8c42";
-        ctx.font = "19px Arial";
-        ctx.fillText("!", hazard.x - 4, hazard.y + 7);
-    });
-}
-
-function checkHazardCollision() {
-    return hazards.some(hazard => {
-        const dx = player.x + 15 - hazard.x;
-        const dy = player.y + 15 - hazard.y;
-
-        return Math.sqrt(dx * dx + dy * dy) <
-            hazard.radius + 15;
-    });
-}
-
-function drawGame() {
-    if (!gameRunning) return;
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = "#a5d6a7";
+  if (gameOver || gameWon) {
+    ctx.fillStyle = "rgba(0,0,0,0.75)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    updatePlayer();
-    updateWater();
-    updateHazards();
+    ctx.fillStyle = "white";
+    ctx.font = "bold 36px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      gameWon ? "ALL SPECIES PROTECTED!" : "POLLUTION HIT!",
+      canvas.width / 2,
+      canvas.height / 2
+    );
 
-    ctx.fillStyle = "#2389a8";
-    ctx.fillRect(0, water.level, canvas.width, canvas.height - water.level);
-
-    const safeCount = drawAnimals();
-
-    drawHazards();
-
-    ctx.fillStyle = "#f4d35e";
-    ctx.beginPath();
-    ctx.arc(player.x + 15, player.y + 15, 15, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#103b2b";
-    ctx.font = "bold 18px Arial";
-    ctx.fillText("LEVEL 4 - DYNAMIC HAZARDS", 20, 30);
-    ctx.fillText("Protected Species: " + safeCount + " / 4", 20, 60);
-    ctx.fillText("Water Level: " + water.level, 20, 90);
-
-    if (checkHazardCollision()) {
-        gameRunning = false;
-        ctx.fillStyle = "rgba(120, 0, 0, 0.9)";
-        ctx.fillRect(180, 200, 540, 100);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 28px Arial";
-        ctx.fillText("POLLUTION HAZARD HIT!", 270, 260);
-        return;
-    }
-
-    if (safeCount === animals.length) {
-        gameRunning = false;
-
-        ctx.fillStyle = "rgba(20, 83, 45, 0.95)";
-        ctx.fillRect(180, 200, 540, 100);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 28px Arial";
-        ctx.fillText("LEVEL 4 COMPLETED!", 290, 260);
-        return;
-    }
-
-    requestAnimationFrame(drawGame);
+    ctx.font = "20px Arial";
+    ctx.fillText(
+      gameWon ? "You completed Level 5!" : "Try again!",
+      canvas.width / 2,
+      canvas.height / 2 + 40
+    );
+    ctx.textAlign = "left";
+  }
 }
 
-console.log("Wetland Keeper - Level 4 Ready");
+function gameLoop() {
+  update();
+  draw();
+
+  if (running && !gameOver && !gameWon) {
+    requestAnimationFrame(gameLoop);
+  }
+}
+
+const startButton = document.getElementById("startButton");
+if (startButton) {
+  startButton.addEventListener("click", startGame);
+}
+
+const restartButton = document.getElementById("restartButton");
+if (restartButton) {
+  restartButton.addEventListener("click", startGame);
+}
+
+draw();
