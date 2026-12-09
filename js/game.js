@@ -1,15 +1,18 @@
 
 const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
+const ctx = canvas?.getContext("2d");
+
+if (!canvas || !ctx) {
+  throw new Error("Cannot find gameCanvas. Check index.html.");
+}
 
 const player = { x: 450, y: 450, radius: 15, speed: 4 };
 const keys = {};
 
 let currentLevel = 1;
 let unlockedLevel = 1;
-let waterLevel = 50;
+let waterLevel = 20;
 let score = 0;
-let totalScore = 0;
 let gameOver = false;
 let gameWon = false;
 let paused = false;
@@ -27,67 +30,88 @@ const settings = [
 let animals = [];
 let hazards = [];
 
-function createLevel() {
-  const level = settings[currentLevel - 1];
+const menuScreen = document.getElementById("menuScreen");
+const gameArea = document.getElementById("gameArea");
 
-  animals = Array.from({ length: level.count }, (_, i) => ({
-    x: 130 + i * (620 / Math.max(1, level.count - 1)),
-    y: 150 + (i % 2) * 100,
+function showMenu() {
+  running = false;
+  paused = false;
+
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
+    animationId = null;
+  }
+
+  if (menuScreen) menuScreen.style.display = "block";
+  if (gameArea) gameArea.style.display = "none";
+
+  updateLevelButtons();
+}
+
+function showGame() {
+  if (menuScreen) menuScreen.style.display = "none";
+  if (gameArea) gameArea.style.display = "block";
+}
+
+function updateLevelButtons() {
+  for (let level = 1; level <= 5; level++) {
+    const button = document.getElementById("level" + level + "Button");
+
+    if (button) {
+      const unlocked = level <= unlockedLevel;
+      button.disabled = !unlocked;
+      button.textContent = unlocked
+        ? "Level " + level
+        : "Level " + level + " 🔒";
+    }
+  }
+}
+
+function createLevel() {
+  const config = settings[currentLevel - 1];
+
+  animals = Array.from({ length: config.count }, (_, i) => ({
+    x: 130 + i * (620 / Math.max(1, config.count - 1)),
+    y: 180 + (i % 2) * 100,
     emoji: ["🐦", "🐟", "🐸", "🦆"][i],
     min: 35 + i * 5,
     max: 80 + (i % 2) * 5
   }));
 
-  hazards = Array.from({ length: level.hazards }, (_, i) => ({
+  hazards = Array.from({ length: config.hazards }, (_, i) => ({
     x: 120 + i * 170,
-    y: 320 + (i % 2) * 50,
-    r: 18,
-    speed: level.speed * (i % 2 === 0 ? 1 : -1)
+    y: 330 + (i % 2) * 50,
+    radius: 18,
+    speed: config.speed * (i % 2 === 0 ? 1 : -1)
   }));
 }
 
-document.addEventListener("keydown", e => {
-  const key = e.key.toLowerCase();
-
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
-    e.preventDefault();
-  }
-
-  keys[key] = true;
-
-  if (key === "q" && running && !paused && !gameOver && !gameWon) {
-    waterLevel = Math.max(0, waterLevel - 5);
-  }
-
-  if (key === "e" && running && !paused && !gameOver && !gameWon) {
-    waterLevel = Math.min(100, waterLevel + 5);
-  }
-
-  if (key === "p") togglePause();
-});
-
-document.addEventListener("keyup", e => {
-  keys[e.key.toLowerCase()] = false;
-});
-
 function startLevel(level) {
-  if (level < 1 || level > unlockedLevel || level > 5) return;
+  if (level < 1 || level > 5 || level > unlockedLevel) return;
 
-  if (animationId !== null) cancelAnimationFrame(animationId);
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
+    animationId = null;
+  }
 
   currentLevel = level;
   player.x = 450;
   player.y = 450;
-  waterLevel = 50;
+  waterLevel = 20;
   score = 0;
   gameOver = false;
   gameWon = false;
   paused = false;
   running = true;
 
-  Object.keys(keys).forEach(key => keys[key] = false);
+  Object.keys(keys).forEach(key => {
+    keys[key] = false;
+  });
 
   createLevel();
+  showGame();
+  updateLevelButtons();
+
   animationId = requestAnimationFrame(gameLoop);
 }
 
@@ -96,14 +120,47 @@ function togglePause() {
 
   paused = !paused;
 
-  if (!paused) {
-    animationId = requestAnimationFrame(gameLoop);
-  } else {
-    if (animationId !== null) cancelAnimationFrame(animationId);
-    animationId = null;
+  if (paused) {
+    if (animationId !== null) {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    }
     draw();
+  } else {
+    animationId = requestAnimationFrame(gameLoop);
   }
 }
+
+document.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+
+  if (
+    ["arrowup", "arrowdown", "arrowleft", "arrowright", " "]
+      .includes(key)
+  ) {
+    event.preventDefault();
+  }
+
+  keys[key] = true;
+
+  if (!running || paused || gameOver || gameWon) return;
+
+  if (key === "q") {
+    waterLevel = Math.max(0, waterLevel - 5);
+    draw();
+  }
+
+  if (key === "e") {
+    waterLevel = Math.min(100, waterLevel + 5);
+    draw();
+  }
+
+  if (key === "p") togglePause();
+});
+
+document.addEventListener("keyup", event => {
+  keys[event.key.toLowerCase()] = false;
+});
 
 function update() {
   if (!running || paused || gameOver || gameWon) return;
@@ -116,26 +173,39 @@ function update() {
   player.x = Math.max(15, Math.min(canvas.width - 15, player.x));
   player.y = Math.max(15, Math.min(canvas.height - 15, player.y));
 
-  hazards.forEach(h => {
-    h.x += h.speed;
+  hazards.forEach(hazard => {
+    hazard.x += hazard.speed;
 
-    if (h.x < h.r || h.x > canvas.width - h.r) h.speed *= -1;
+    if (
+      hazard.x < hazard.radius ||
+      hazard.x > canvas.width - hazard.radius
+    ) {
+      hazard.speed *= -1;
+    }
 
-    if (Math.hypot(player.x - h.x, player.y - h.y) < player.radius + h.r) {
+    const distance = Math.hypot(
+      player.x - hazard.x,
+      player.y - hazard.y
+    );
+
+    if (distance < player.radius + hazard.radius) {
       gameOver = true;
     }
   });
 
-  const safeCount = animals.filter(a =>
-    waterLevel >= a.min && waterLevel <= a.max
+  const safeCount = animals.filter(animal =>
+    waterLevel >= animal.min && waterLevel <= animal.max
   ).length;
 
   score = safeCount * 100;
 
   if (safeCount === animals.length) {
     gameWon = true;
-    totalScore += score;
-    unlockedLevel = Math.max(unlockedLevel, Math.min(5, currentLevel + 1));
+    unlockedLevel = Math.max(
+      unlockedLevel,
+      Math.min(5, currentLevel + 1)
+    );
+    updateLevelButtons();
   }
 }
 
@@ -147,14 +217,26 @@ function drawBackground() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = "#6bb9df";
-  ctx.fillRect(0, canvas.height - waterLevel * 4, canvas.width, waterLevel * 4);
+  const waterHeight = waterLevel * 4;
 
-  ctx.fillStyle = "rgba(255,255,255,0.25)";
+  ctx.fillStyle = "#6bb9df";
+  ctx.fillRect(
+    0,
+    canvas.height - waterHeight,
+    canvas.width,
+    waterHeight
+  );
+
+  ctx.strokeStyle = "rgba(255,255,255,0.4)";
+  ctx.lineWidth = 2;
+
   for (let i = 0; i < 8; i++) {
+    const x = i * 125 + 30;
+    const y = canvas.height - 35;
+
     ctx.beginPath();
-    ctx.arc(i * 125 + 30, canvas.height - 40, 12, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(x, y, 10, 0, Math.PI * 2);
+    ctx.stroke();
   }
 }
 
@@ -166,39 +248,57 @@ function draw() {
   ctx.font = "bold 22px Arial";
   ctx.fillText("WETLAND KEEPER", 20, 30);
 
+  const safeCount = animals.filter(animal =>
+    waterLevel >= animal.min && waterLevel <= animal.max
+  ).length;
+
   ctx.font = "16px Arial";
   ctx.fillText("Level: " + currentLevel + "/5", 20, 60);
   ctx.fillText("Score: " + score, 20, 85);
   ctx.fillText("Water: " + waterLevel + "%", 20, 110);
-  ctx.fillText("Move: WASD / Arrows | Water: Q / E | Pause: P", 20, 135);
+  ctx.fillText("Protected: " + safeCount + "/" + animals.length, 20, 135);
 
-  animals.forEach(a => {
-    const safe = waterLevel >= a.min && waterLevel <= a.max;
+  animals.forEach(animal => {
+    const safe =
+      waterLevel >= animal.min && waterLevel <= animal.max;
 
     ctx.font = "30px Arial";
-    ctx.fillText(a.emoji, a.x, a.y);
+    ctx.fillStyle = "#173f2b";
+    ctx.fillText(animal.emoji, animal.x, animal.y);
 
     ctx.font = "12px Arial";
     ctx.fillStyle = safe ? "#126b32" : "#a52323";
-    ctx.fillText(safe ? "SAFE" : "AT RISK", a.x - 15, a.y + 15);
+    ctx.fillText(
+      safe ? "SAFE" : "AT RISK",
+      animal.x - 15,
+      animal.y + 15
+    );
   });
 
-  hazards.forEach(h => {
+  hazards.forEach(hazard => {
     ctx.beginPath();
     ctx.fillStyle = "#55352a";
-    ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+    ctx.arc(
+      hazard.x,
+      hazard.y,
+      hazard.radius,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
 
     ctx.fillStyle = "white";
-    ctx.font = "12px Arial";
-    ctx.fillText("!", h.x - 3, h.y + 4);
+    ctx.font = "bold 14px Arial";
+    ctx.fillText("!", hazard.x - 4, hazard.y + 5);
   });
 
   ctx.beginPath();
   ctx.fillStyle = "#ffcf33";
   ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
   ctx.fill();
+
   ctx.strokeStyle = "#604600";
+  ctx.lineWidth = 2;
   ctx.stroke();
 
   if (paused || gameOver || gameWon) {
@@ -206,26 +306,31 @@ function draw() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.textAlign = "center";
-    ctx.fillStyle = gameWon ? "#a8ffb0" : "white";
+    ctx.fillStyle = gameWon ? "#a8ffb0" : "#ffffff";
     ctx.font = "bold 36px Arial";
 
     let message = "PAUSED";
+
     if (gameOver) message = "GAME OVER";
     if (gameWon) {
-      message = currentLevel === 5 ? "WETLAND SAVED!" : "LEVEL COMPLETED!";
+      message = currentLevel === 5
+        ? "WETLAND SAVED!"
+        : "LEVEL COMPLETED!";
     }
 
     ctx.fillText(message, canvas.width / 2, canvas.height / 2 - 25);
 
+    ctx.font = "18px Arial";
     ctx.fillStyle = "white";
-    ctx.font = "19px Arial";
 
     let detail = "Press P to resume";
-    if (gameOver) detail = "Click Restart to try again";
+
+    if (gameOver) detail = "Click Restart Level to try again";
+
     if (gameWon) {
       detail = currentLevel === 5
-        ? "Congratulations! You completed all 5 levels!"
-        : "The next level is now unlocked!";
+        ? "Congratulations! All five levels completed!"
+        : "Click Next Level to continue!";
     }
 
     ctx.fillText(detail, canvas.width / 2, canvas.height / 2 + 25);
@@ -249,27 +354,29 @@ function gameLoop() {
   }
 }
 
-const startButton = document.getElementById("startButton");
-if (startButton) startButton.addEventListener("click", () => startLevel(1));
+document.getElementById("startButton")
+  ?.addEventListener("click", () => startLevel(1));
 
-const restartButton = document.getElementById("restartButton");
-if (restartButton) {
-  restartButton.addEventListener("click", () => startLevel(currentLevel));
-}
+document.getElementById("restartButton")
+  ?.addEventListener("click", () => startLevel(currentLevel));
 
-const pauseButton = document.getElementById("pauseButton");
-if (pauseButton) pauseButton.addEventListener("click", togglePause);
+document.getElementById("pauseButton")
+  ?.addEventListener("click", togglePause);
 
-const nextButton = document.getElementById("nextLevelButton");
-if (nextButton) {
-  nextButton.addEventListener("click", () => {
-    if (gameWon && currentLevel < 5) startLevel(currentLevel + 1);
+document.getElementById("nextLevelButton")
+  ?.addEventListener("click", () => {
+    if (gameWon && currentLevel < 5) {
+      startLevel(currentLevel + 1);
+    }
   });
-}
+
+document.getElementById("menuButton")
+  ?.addEventListener("click", showMenu);
 
 for (let level = 1; level <= 5; level++) {
-  const button = document.getElementById("level" + level + "Button");
-  if (button) button.addEventListener("click", () => startLevel(level));
+  document.getElementById("level" + level + "Button")
+    ?.addEventListener("click", () => startLevel(level));
 }
 
+showMenu();
 draw();

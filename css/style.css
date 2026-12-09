@@ -10,96 +10,135 @@ body {
     background: linear-gradient(135deg, #092e24, #176044, #8aaa55);
     color: white;
     min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
+    padding: 25px 15px;
 }
 
-.container {
-    width: 100%;
-    max-width: 1000px;
+.game-header {
     text-align: center;
+    margin: 15px auto 30px;
 }
 
-header {
-    margin-bottom: 30px;
-}
-
-header h1 {
+.game-header h1 {
     font-size: clamp(30px, 5vw, 48px);
     color: #d8f3a5;
     margin-bottom: 12px;
     letter-spacing: 2px;
 }
 
-header p {
+.game-header p {
     color: #e0f5d1;
     font-size: 16px;
 }
 
-.menu-panel, .game-panel {
-    background: rgba(5, 35, 26, 0.92);
-    padding: 40px 25px;
+.container {
+    width: 100%;
+    max-width: 1000px;
+    margin: auto;
+    text-align: center;
+}
+
+.menu-screen,
+.game-area {
+    background: rgba(5, 35, 26, 0.94);
+    padding: 35px 25px;
     border: 2px solid #8dbb68;
     border-radius: 18px;
     box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
 }
 
-.menu-panel h2, .game-panel h2 {
+.menu-screen h2 {
     color: #d8f3a5;
     margin-bottom: 18px;
 }
 
-.menu-panel p {
+.menu-screen p {
     line-height: 1.6;
     margin-bottom: 20px;
 }
 
-.level-info {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 25px 0;
-}
-
-.level-info span {
-    background: #245d3e;
-    border: 1px solid #8dbb68;
-    padding: 12px 18px;
-    border-radius: 25px;
-}
-
 button {
-    display: block;
-    width: 230px;
-    max-width: 100%;
-    margin: 14px auto;
-    padding: 15px;
+    padding: 13px 18px;
     border: none;
     border-radius: 9px;
     background: #a8d66d;
     color: #173b25;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: bold;
     cursor: pointer;
-    transition: 0.2s;
+    transition: background 0.2s, transform 0.2s;
 }
 
-button:hover {
+button:hover:not(:disabled) {
     background: #d4f29c;
     transform: translateY(-2px);
 }
 
-button.secondary {
-    background: #376d53;
-    color: white;
-    border: 1px solid #a8d66d;
+button:disabled {
+    background: #64776a;
+    color: #d1d9d2;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+#startButton {
+    min-width: 220px;
+    margin: 15px auto 25px;
+}
+
+.level-selection {
+    margin-top: 20px;
+}
+
+.level-selection h3 {
+    color: #d8f3a5;
+    margin-bottom: 15px;
+}
+
+.level-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.level-buttons button {
+    min-width: 110px;
+}
+
+.game-area {
+    display: none;
+}
+
+.game-toolbar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.game-toolbar button {
+    margin: 5px;
+}
+
+.canvas-container {
+    width: 100%;
+    overflow: hidden;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+    margin: 20px auto;
+    background: #8ac6a0;
+    border: 3px solid #a8d66d;
+    border-radius: 10px;
 }
 
 .instructions {
-    margin: 25px auto 0;
+    margin: 20px auto 0;
     padding: 20px;
     max-width: 550px;
     background: #163f30;
@@ -112,33 +151,47 @@ button.secondary {
     margin-bottom: 12px;
 }
 
-.hidden {
-    display: none !important;
+.instructions p {
+    margin: 8px 0;
+    line-height: 1.5;
 }
 
-canvas {
-    display: block;
-    width: 100%;
-    max-width: 900px;
-    margin: 20px auto;
-    background: #8ac6a0;
-    border: 3px solid #a8d66d;
-    border-radius: 10px;
-}
-
-footer {
-    margin-top: 25px;
+.game-footer {
+    text-align: center;
+    margin: 25px auto 10px;
     color: #d5e9ce;
     font-size: 13px;
+    line-height: 1.8;
 }
 
 @media (max-width: 600px) {
-    .menu-panel, .game-panel {
-        padding: 25px 15px;
+    body {
+        padding: 15px 10px;
     }
 
-    .level-info {
+    .menu-screen,
+    .game-area {
+        padding: 22px 12px;
+    }
+
+    .game-toolbar {
         flex-direction: column;
-        align-items: center;
+    }
+
+    .game-toolbar button {
+        width: 100%;
+        max-width: 230px;
+    }
+
+    .level-buttons {
+        gap: 8px;
+    }
+
+    .level-buttons button {
+        min-width: 95px;
+    }
+
+    .instructions {
+        padding: 15px;
     }
 }
