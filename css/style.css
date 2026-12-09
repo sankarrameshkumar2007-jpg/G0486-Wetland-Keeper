@@ -6,137 +6,139 @@
 }
 
 body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #092e24, #176044, #8aaa55);
+    color: white;
     min-height: 100vh;
-    font-family: Arial, Helvetica, sans-serif;
-    background: #0b1e1a;
-    color: #f1f8f3;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 24px;
-}
-
-.game-container {
-    width: 100%;
-    max-width: 1100px;
-}
-
-.game-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.brand-icon {
-    font-size: 42px;
-}
-
-.brand h1 {
-    font-size: 28px;
-    color: #a5e6ad;
-}
-
-.brand p {
-    color: #a9c4b5;
-    font-size: 13px;
-    margin-top: 5px;
-}
-
-.game-code {
-    border: 1px solid #426a55;
-    padding: 9px 16px;
-    border-radius: 20px;
-    color: #a5e6ad;
-    font-size: 13px;
-}
-
-.game-panel {
-    background: #16332b;
-    border: 1px solid #315b47;
-    border-radius: 18px;
     padding: 20px;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
 }
 
-.panel-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-}
-
-.panel-heading h2 {
-    font-size: 19px;
-}
-
-.status {
-    color: #a5e6ad;
-    font-size: 11px;
-    letter-spacing: 1px;
-    border: 1px solid #426a55;
-    border-radius: 20px;
-    padding: 7px 12px;
-}
-
-.canvas-wrapper {
+.container {
     width: 100%;
-    overflow: hidden;
-    border-radius: 12px;
-    background: #9ac6a0;
+    max-width: 1000px;
+    text-align: center;
 }
 
-#gameCanvas {
+header {
+    margin-bottom: 30px;
+}
+
+header h1 {
+    font-size: clamp(30px, 5vw, 48px);
+    color: #d8f3a5;
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+}
+
+header p {
+    color: #e0f5d1;
+    font-size: 16px;
+}
+
+.menu-panel, .game-panel {
+    background: rgba(5, 35, 26, 0.92);
+    padding: 40px 25px;
+    border: 2px solid #8dbb68;
+    border-radius: 18px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+}
+
+.menu-panel h2, .game-panel h2 {
+    color: #d8f3a5;
+    margin-bottom: 18px;
+}
+
+.menu-panel p {
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.level-info {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 25px 0;
+}
+
+.level-info span {
+    background: #245d3e;
+    border: 1px solid #8dbb68;
+    padding: 12px 18px;
+    border-radius: 25px;
+}
+
+button {
+    display: block;
+    width: 230px;
+    max-width: 100%;
+    margin: 14px auto;
+    padding: 15px;
+    border: none;
+    border-radius: 9px;
+    background: #a8d66d;
+    color: #173b25;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #d4f29c;
+    transform: translateY(-2px);
+}
+
+button.secondary {
+    background: #376d53;
+    color: white;
+    border: 1px solid #a8d66d;
+}
+
+.instructions {
+    margin: 25px auto 0;
+    padding: 20px;
+    max-width: 550px;
+    background: #163f30;
+    border-radius: 12px;
+    border: 1px solid #8dbb68;
+}
+
+.instructions h3 {
+    color: #d8f3a5;
+    margin-bottom: 12px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+canvas {
     display: block;
     width: 100%;
-    height: auto;
+    max-width: 900px;
+    margin: 20px auto;
+    background: #8ac6a0;
+    border: 3px solid #a8d66d;
+    border-radius: 10px;
 }
 
-.game-message {
-    text-align: center;
-    padding: 17px 5px 5px;
-    color: #b7d9c0;
-    font-size: 14px;
-}
-
-.game-footer {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 18px;
-    color: #819d8c;
-    font-size: 12px;
+footer {
+    margin-top: 25px;
+    color: #d5e9ce;
+    font-size: 13px;
 }
 
 @media (max-width: 600px) {
-    body {
-        padding: 12px;
+    .menu-panel, .game-panel {
+        padding: 25px 15px;
     }
 
-    .brand h1 {
-        font-size: 21px;
-    }
-
-    .brand-icon {
-        font-size: 32px;
-    }
-
-    .game-panel {
-        padding: 12px;
-    }
-
-    .panel-heading h2 {
-        font-size: 15px;
-    }
-
-    .game-footer {
+    .level-info {
         flex-direction: column;
-        text-align: center;
+        align-items: center;
     }
 }
