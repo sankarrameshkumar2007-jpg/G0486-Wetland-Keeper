@@ -16,8 +16,6 @@ const instructions = document.getElementById("instructions");
 const player = {
     x: 100,
     y: 350,
-    width: 35,
-    height: 35,
     speed: 4
 };
 
@@ -29,13 +27,14 @@ const water = {
 };
 
 const wildlife = [
-    { x: 250, y: 220, type: "🐦", speed: 1.2 },
-    { x: 450, y: 360, type: "🐟", speed: 1.8 },
-    { x: 650, y: 250, type: "🐸", speed: 1 }
+    { x: 250, y: 220, type: "🐦", safeMin: 180, safeMax: 330, endangered: false },
+    { x: 450, y: 360, type: "🐟", safeMin: 280, safeMax: 460, endangered: false },
+    { x: 650, y: 250, type: "🐸", safeMin: 230, safeMax: 400, endangered: false }
 ];
 
 const keys = {};
 let gameRunning = false;
+let protectedCount = 0;
 
 document.getElementById("startButton").addEventListener("click", () => {
     menu.classList.add("hidden");
@@ -72,8 +71,8 @@ function updatePlayer() {
     if (keys["arrowleft"] || keys["a"]) player.x -= player.speed;
     if (keys["arrowright"] || keys["d"]) player.x += player.speed;
 
-    player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
-    player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+    player.x = Math.max(0, Math.min(canvas.width - 35, player.x));
+    player.y = Math.max(0, Math.min(canvas.height - 35, player.y));
 }
 
 function updateWater() {
@@ -84,16 +83,27 @@ function updateWater() {
 }
 
 function drawWildlife() {
+    protectedCount = 0;
     ctx.font = "30px Arial";
 
     wildlife.forEach(animal => {
+        animal.endangered =
+            water.level < animal.safeMin ||
+            water.level > animal.safeMax;
+
+        if (!animal.endangered) protectedCount++;
+
         ctx.fillText(animal.type, animal.x, animal.y);
 
-        animal.x += animal.speed;
+        ctx.fillStyle = animal.endangered ? "#c62828" : "#176b36";
+        ctx.font = "13px Arial";
+        ctx.fillText(
+            animal.endangered ? "AT RISK!" : "SAFE",
+            animal.x - 5,
+            animal.y + 15
+        );
 
-        if (animal.x > canvas.width - 30 || animal.x < 30) {
-            animal.speed *= -1;
-        }
+        ctx.font = "30px Arial";
     });
 }
 
@@ -122,8 +132,9 @@ function drawGame() {
     ctx.font = "18px Arial";
     ctx.fillText("Move: WASD / Arrow Keys", 20, 30);
     ctx.fillText("Water: Q Lower | E Raise", 20, 55);
+    ctx.fillText("Protected Species: " + protectedCount + " / " + wildlife.length, 20, 80);
 
     requestAnimationFrame(drawGame);
 }
 
-console.log("Wetland Keeper - Wildlife System Ready");
+console.log("Wetland Keeper - Species Protection Ready");
