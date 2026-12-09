@@ -2,10 +2,6 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-if (!canvas || !ctx) {
-  throw new Error("Game canvas not found. Check index.html.");
-}
-
 const player = { x: 450, y: 450, radius: 15, speed: 4 };
 const keys = {};
 
@@ -13,6 +9,7 @@ let currentLevel = 1;
 let unlockedLevel = 1;
 let waterLevel = 50;
 let score = 0;
+let totalScore = 0;
 let gameOver = false;
 let gameWon = false;
 let paused = false;
@@ -76,9 +73,7 @@ document.addEventListener("keyup", e => {
 function startLevel(level) {
   if (level < 1 || level > unlockedLevel || level > 5) return;
 
-  if (animationId !== null) {
-    cancelAnimationFrame(animationId);
-  }
+  if (animationId !== null) cancelAnimationFrame(animationId);
 
   currentLevel = level;
   player.x = 450;
@@ -124,9 +119,7 @@ function update() {
   hazards.forEach(h => {
     h.x += h.speed;
 
-    if (h.x < h.r || h.x > canvas.width - h.r) {
-      h.speed *= -1;
-    }
+    if (h.x < h.r || h.x > canvas.width - h.r) h.speed *= -1;
 
     if (Math.hypot(player.x - h.x, player.y - h.y) < player.radius + h.r) {
       gameOver = true;
@@ -141,29 +134,42 @@ function update() {
 
   if (safeCount === animals.length) {
     gameWon = true;
+    totalScore += score;
     unlockedLevel = Math.max(unlockedLevel, Math.min(5, currentLevel + 1));
   }
 }
 
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+function drawBackground() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, "#d8f3dc");
+  gradient.addColorStop(1, "#74c69d");
 
-  ctx.fillStyle = "#b9e6c4";
+  ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.fillStyle = "#6bb9df";
   ctx.fillRect(0, canvas.height - waterLevel * 4, canvas.width, waterLevel * 4);
 
+  ctx.fillStyle = "rgba(255,255,255,0.25)";
+  for (let i = 0; i < 8; i++) {
+    ctx.beginPath();
+    ctx.arc(i * 125 + 30, canvas.height - 40, 12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBackground();
+
   ctx.fillStyle = "#173f2b";
   ctx.font = "bold 22px Arial";
-  ctx.fillText("WETLAND KEEPER - LEVEL " + currentLevel, 20, 30);
+  ctx.fillText("WETLAND KEEPER", 20, 30);
 
   ctx.font = "16px Arial";
-  ctx.fillText("Score: " + score, 20, 60);
-  ctx.fillText("Water: " + waterLevel + "%", 20, 85);
-  ctx.fillText("Protected: " + animals.filter(a =>
-    waterLevel >= a.min && waterLevel <= a.max
-  ).length + "/" + animals.length, 20, 110);
+  ctx.fillText("Level: " + currentLevel + "/5", 20, 60);
+  ctx.fillText("Score: " + score, 20, 85);
+  ctx.fillText("Water: " + waterLevel + "%", 20, 110);
   ctx.fillText("Move: WASD / Arrows | Water: Q / E | Pause: P", 20, 135);
 
   animals.forEach(a => {
@@ -173,7 +179,7 @@ function draw() {
     ctx.fillText(a.emoji, a.x, a.y);
 
     ctx.font = "12px Arial";
-    ctx.fillStyle = safe ? "green" : "red";
+    ctx.fillStyle = safe ? "#126b32" : "#a52323";
     ctx.fillText(safe ? "SAFE" : "AT RISK", a.x - 15, a.y + 15);
   });
 
@@ -182,35 +188,47 @@ function draw() {
     ctx.fillStyle = "#55352a";
     ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.fillStyle = "white";
+    ctx.font = "12px Arial";
+    ctx.fillText("!", h.x - 3, h.y + 4);
   });
 
   ctx.beginPath();
   ctx.fillStyle = "#ffcf33";
   ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = "#604600";
+  ctx.stroke();
 
   if (paused || gameOver || gameWon) {
-    ctx.fillStyle = "rgba(0,0,0,0.78)";
+    ctx.fillStyle = "rgba(0,0,0,0.82)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.textAlign = "center";
-    ctx.fillStyle = "white";
+    ctx.fillStyle = gameWon ? "#a8ffb0" : "white";
     ctx.font = "bold 36px Arial";
 
-    ctx.fillText(
-      paused ? "PAUSED" : gameWon ? "LEVEL COMPLETED!" : "GAME OVER!",
-      canvas.width / 2,
-      canvas.height / 2
-    );
+    let message = "PAUSED";
+    if (gameOver) message = "GAME OVER";
+    if (gameWon) {
+      message = currentLevel === 5 ? "WETLAND SAVED!" : "LEVEL COMPLETED!";
+    }
 
-    ctx.font = "18px Arial";
-    ctx.fillText(
-      paused ? "Press P to resume" :
-      gameWon ? "Next level unlocked!" : "Restart to try again",
-      canvas.width / 2,
-      canvas.height / 2 + 40
-    );
+    ctx.fillText(message, canvas.width / 2, canvas.height / 2 - 25);
 
+    ctx.fillStyle = "white";
+    ctx.font = "19px Arial";
+
+    let detail = "Press P to resume";
+    if (gameOver) detail = "Click Restart to try again";
+    if (gameWon) {
+      detail = currentLevel === 5
+        ? "Congratulations! You completed all 5 levels!"
+        : "The next level is now unlocked!";
+    }
+
+    ctx.fillText(detail, canvas.width / 2, canvas.height / 2 + 25);
     ctx.textAlign = "left";
   }
 }
