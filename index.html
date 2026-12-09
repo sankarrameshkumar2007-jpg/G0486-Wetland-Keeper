@@ -4,48 +4,66 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wetland Keeper</title>
+    <meta name="theme-color" content="#173f2b">
+    <title>Wetland Keeper | 2D Environmental Game</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+
+    <header class="game-header">
+        <h1>🌿 Wetland Keeper</h1>
+        <p>Protect Wildlife. Balance Water. Save the Wetland.</p>
+    </header>
+
     <main class="container">
-        <header>
-            <h1>🌿 WETLAND KEEPER</h1>
-            <p>Protect Nature. Restore Balance. Save the Wetlands.</p>
-        </header>
 
-        <section id="menu" class="menu-panel">
-            <h2>Welcome, Wetland Guardian!</h2>
-            <p>Take care of the wetland ecosystem and protect its wildlife.</p>
+        <section id="menuScreen" class="menu-screen">
+            <h2>Welcome to Wetland Keeper</h2>
+            <p>Protect the wetland ecosystem across five challenging levels.</p>
 
-            <div class="level-info">
-                <span>5 Levels</span>
-                <span>20 Development Phases</span>
-                <span>Nature Adventure</span>
-            </div>
+            <button id="startButton">Start Game</button>
 
-            <button id="startButton">START GAME</button>
-            <button id="instructionsButton" class="secondary">HOW TO PLAY</button>
-
-            <div id="instructions" class="instructions hidden">
-                <h3>How to Play</h3>
-                <p>Manage the wetland environment and protect its wildlife.</p>
-                <p>Complete each level's objectives to unlock the next level.</p>
-                <button id="closeInstructions">CLOSE</button>
+            <div class="level-selection">
+                <h3>Select Level</h3>
+                <div class="level-buttons">
+                    <button id="level1Button">Level 1</button>
+                    <button id="level2Button" disabled>Level 2 🔒</button>
+                    <button id="level3Button" disabled>Level 3 🔒</button>
+                    <button id="level4Button" disabled>Level 4 🔒</button>
+                    <button id="level5Button" disabled>Level 5 🔒</button>
+                </div>
             </div>
         </section>
 
-        <section id="gameArea" class="game-panel hidden">
-            <h2>Wetland Adventure</h2>
-            <p>Your wetland journey will begin here!</p>
-            <canvas id="gameCanvas" width="900" height="520"></canvas>
-            <button id="backButton" class="secondary">BACK TO MENU</button>
+        <section id="gameArea" class="game-area">
+            <div class="game-toolbar">
+                <button id="pauseButton">Pause / Resume</button>
+                <button id="restartButton">Restart Level</button>
+                <button id="nextLevelButton">Next Level</button>
+                <button id="menuButton">Main Menu</button>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="gameCanvas" width="900" height="520">
+                    Your browser does not support HTML5 Canvas.
+                </canvas>
+            </div>
+
+            <div class="instructions">
+                <h3>Game Controls</h3>
+                <p><strong>Movement:</strong> WASD or Arrow Keys</p>
+                <p><strong>Lower Water:</strong> Q</p>
+                <p><strong>Raise Water:</strong> E</p>
+                <p><strong>Pause / Resume:</strong> P</p>
+            </div>
         </section>
 
-        <footer>
-            <p>WETLAND KEEPER | HTML5 • CSS3 • JavaScript</p>
-        </footer>
     </main>
+
+    <footer class="game-footer">
+        <p>Wetland Keeper | HTML5, CSS3 and JavaScript</p>
+        <p>Protect Nature. Preserve Life.</p>
+    </footer>
 
     <script src="js/game.js"></script>
 </body>
