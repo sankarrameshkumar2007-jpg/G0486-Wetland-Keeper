@@ -33,8 +33,4 @@ JavaScript and HTML5 Canvas.
 This project is developed incrementally
 through 20 coding phases.
 
-## Objective
-
-Balance wetland water levels to protect
-different species and maintain a healthy
-wetland ecosystem.
+.
