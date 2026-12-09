@@ -4,48 +4,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#102c27">
-    <meta name="description" content="Wetland Keeper - Protect wetland ecosystems by balancing water levels and safeguarding wildlife.">
-
-    <title>Wetland Keeper | G0486</title>
-
+    <title>Wetland Keeper</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-    <main class="game-container">
-        <header class="game-header">
-            <div class="brand">
-                <span class="brand-icon">🌿</span>
-                <div>
-                    <h1>Wetland Keeper</h1>
-                    <p>Protect Nature. Preserve Life.</p>
-                </div>
-            </div>
-
-            <span class="game-code">G0486</span>
+    <main class="container">
+        <header>
+            <h1>🌿 WETLAND KEEPER</h1>
+            <p>Protect Nature. Restore Balance. Save the Wetlands.</p>
         </header>
 
-        <section class="game-panel">
-            <div class="panel-heading">
-                <h2>Wetland Ecosystem</h2>
-                <span class="status">INITIALIZING</span>
+        <section id="menu" class="menu-panel">
+            <h2>Welcome, Wetland Guardian!</h2>
+            <p>Take care of the wetland ecosystem and protect its wildlife.</p>
+
+            <div class="level-info">
+                <span>5 Levels</span>
+                <span>20 Development Phases</span>
+                <span>Nature Adventure</span>
             </div>
 
-            <div class="canvas-wrapper">
-                <canvas id="gameCanvas" width="900" height="520">
-                    Your browser does not support HTML5 Canvas.
-                </canvas>
-            </div>
+            <button id="startButton">START GAME</button>
+            <button id="instructionsButton" class="secondary">HOW TO PLAY</button>
 
-            <div class="game-message" id="gameMessage">
-                Welcome to Wetland Keeper
+            <div id="instructions" class="instructions hidden">
+                <h3>How to Play</h3>
+                <p>Manage the wetland environment and protect its wildlife.</p>
+                <p>Complete each level's objectives to unlock the next level.</p>
+                <button id="closeInstructions">CLOSE</button>
             </div>
         </section>
 
-        <footer class="game-footer">
-            <p>G0486 · Nature Game · 2D HTML5 Canvas</p>
-            <p>Five Levels · Protect Every Species</p>
+        <section id="gameArea" class="game-panel hidden">
+            <h2>Wetland Adventure</h2>
+            <p>Your wetland journey will begin here!</p>
+            <canvas id="gameCanvas" width="900" height="520"></canvas>
+            <button id="backButton" class="secondary">BACK TO MENU</button>
+        </section>
+
+        <footer>
+            <p>WETLAND KEEPER | HTML5 • CSS3 • JavaScript</p>
         </footer>
     </main>
 
