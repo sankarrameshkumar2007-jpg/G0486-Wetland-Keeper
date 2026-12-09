@@ -18,19 +18,22 @@ const player = {
     y: 350,
     width: 35,
     height: 35,
-    speed: 4,
-    color: "#f4d35e"
+    speed: 4
+};
+
+const water = {
+    level: 300,
+    min: 180,
+    max: 460,
+    speed: 3
 };
 
 const keys = {};
-
 let gameRunning = false;
 
 document.getElementById("startButton").addEventListener("click", () => {
     menu.classList.add("hidden");
     gameArea.classList.remove("hidden");
-    player.x = 100;
-    player.y = 350;
     gameRunning = true;
     drawGame();
 });
@@ -51,10 +54,6 @@ document.getElementById("backButton").addEventListener("click", () => {
 
 window.addEventListener("keydown", (event) => {
     keys[event.key.toLowerCase()] = true;
-
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(event.key.toLowerCase())) {
-        event.preventDefault();
-    }
 });
 
 window.addEventListener("keyup", (event) => {
@@ -62,24 +61,20 @@ window.addEventListener("keyup", (event) => {
 });
 
 function updatePlayer() {
-    if (keys["arrowup"] || keys["w"]) {
-        player.y -= player.speed;
-    }
-
-    if (keys["arrowdown"] || keys["s"]) {
-        player.y += player.speed;
-    }
-
-    if (keys["arrowleft"] || keys["a"]) {
-        player.x -= player.speed;
-    }
-
-    if (keys["arrowright"] || keys["d"]) {
-        player.x += player.speed;
-    }
+    if (keys["arrowup"] || keys["w"]) player.y -= player.speed;
+    if (keys["arrowdown"] || keys["s"]) player.y += player.speed;
+    if (keys["arrowleft"] || keys["a"]) player.x -= player.speed;
+    if (keys["arrowright"] || keys["d"]) player.x += player.speed;
 
     player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
     player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+}
+
+function updateWater() {
+    if (keys["q"]) water.level -= water.speed;
+    if (keys["e"]) water.level += water.speed;
+
+    water.level = Math.max(water.min, Math.min(water.max, water.level));
 }
 
 function drawGame() {
@@ -87,11 +82,14 @@ function drawGame() {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = "#79b8a0";
+    ctx.fillStyle = "#a5d6a7";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = "#398b75";
-    ctx.fillRect(0, 300, canvas.width, 220);
+    updateWater();
+    updatePlayer();
+
+    ctx.fillStyle = "#2389a8";
+    ctx.fillRect(0, water.level, canvas.width, canvas.height - water.level);
 
     ctx.fillStyle = "#f4d35e";
     ctx.beginPath();
@@ -100,16 +98,11 @@ function drawGame() {
 
     ctx.fillStyle = "#173b25";
     ctx.font = "18px Arial";
-    ctx.fillText("Use WASD or Arrow Keys to move", 20, 30);
-
-    updatePlayer();
+    ctx.fillText("WASD / Arrow Keys: Move", 20, 30);
+    ctx.fillText("Q: Lower Water | E: Raise Water", 20, 55);
+    ctx.fillText("Water Level: " + Math.round((water.level / canvas.height) * 100) + "%", 20, 80);
 
     requestAnimationFrame(drawGame);
 }
 
-function initializeGame() {
-    console.log("Wetland Keeper initialized.");
-    console.log("Total levels:", GAME_CONFIG.totalLevels);
-}
-
-initializeGame();
+console.log("Wetland Keeper - Water Management Ready");
