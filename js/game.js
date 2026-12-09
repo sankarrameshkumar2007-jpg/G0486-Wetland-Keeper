@@ -3,27 +3,45 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const player = { x: 450, y: 450, radius: 15, speed: 4 };
+const keys = {};
+
+let currentLevel = 1;
+let unlockedLevel = 1;
 let waterLevel = 50;
 let score = 0;
 let gameOver = false;
 let gameWon = false;
 let running = false;
 
-const animals = [
-  { x: 150, y: 150, emoji: "🐦", min: 35, max: 75 },
-  { x: 350, y: 220, emoji: "🐟", min: 55, max: 90 },
-  { x: 600, y: 160, emoji: "🐸", min: 40, max: 80 },
-  { x: 780, y: 280, emoji: "🦆", min: 30, max: 70 }
+const levelSettings = [
+  { animals: 3, hazards: 0, speed: 0 },
+  { animals: 3, hazards: 2, speed: 2 },
+  { animals: 4, hazards: 2, speed: 2.5 },
+  { animals: 4, hazards: 3, speed: 3 },
+  { animals: 4, hazards: 4, speed: 3.5 }
 ];
 
-const hazards = [
-  { x: 100, y: 330, r: 20, speed: 3 },
-  { x: 350, y: 100, r: 18, speed: -3.5 },
-  { x: 650, y: 350, r: 22, speed: 4 },
-  { x: 800, y: 200, r: 18, speed: -3.2 }
-];
+let animals = [];
+let hazards = [];
 
-const keys = {};
+function createLevel() {
+  const settings = levelSettings[currentLevel - 1];
+
+  animals = Array.from({ length: settings.animals }, (_, i) => ({
+    x: 130 + i * (620 / Math.max(1, settings.animals - 1)),
+    y: 150 + (i % 2) * 100,
+    emoji: ["🐦", "🐟", "🐸", "🦆"][i],
+    min: 35 + i * 5,
+    max: 80 + (i % 2) * 5
+  }));
+
+  hazards = Array.from({ length: settings.hazards }, (_, i) => ({
+    x: 120 + i * 170,
+    y: 320 + (i % 2) * 50,
+    r: 18,
+    speed: settings.speed * (i % 2 === 0 ? 1 : -1)
+  }));
+}
 
 document.addEventListener("keydown", e => {
   keys[e.key.toLowerCase()] = true;
@@ -40,7 +58,10 @@ document.addEventListener("keyup", e => {
   keys[e.key.toLowerCase()] = false;
 });
 
-function startGame() {
+function startLevel(level) {
+  if (level > unlockedLevel || level > 5) return;
+
+  currentLevel = level;
   player.x = 450;
   player.y = 450;
   waterLevel = 50;
@@ -49,11 +70,7 @@ function startGame() {
   gameWon = false;
   running = true;
 
-  hazards[0].x = 100;
-  hazards[1].x = 350;
-  hazards[2].x = 650;
-  hazards[3].x = 800;
-
+  createLevel();
   requestAnimationFrame(gameLoop);
 }
 
@@ -70,26 +87,25 @@ function update() {
 
   hazards.forEach(h => {
     h.x += h.speed;
+
     if (h.x < h.r || h.x > canvas.width - h.r) {
       h.speed *= -1;
     }
 
-    const dx = player.x - h.x;
-    const dy = player.y - h.y;
-
-    if (Math.hypot(dx, dy) < player.radius + h.r) {
+    if (Math.hypot(player.x - h.x, player.y - h.y) < player.radius + h.r) {
       gameOver = true;
     }
   });
 
-  const protectedAnimals = animals.filter(a =>
+  const protectedCount = animals.filter(a =>
     waterLevel >= a.min && waterLevel <= a.max
   ).length;
 
-  score = protectedAnimals * 100;
+  score = protectedCount * 100;
 
-  if (protectedAnimals === animals.length) {
+  if (protectedCount === animals.length) {
     gameWon = true;
+    unlockedLevel = Math.max(unlockedLevel, Math.min(5, currentLevel + 1));
   }
 }
 
@@ -104,19 +120,18 @@ function draw() {
 
   ctx.fillStyle = "#173f2b";
   ctx.font = "bold 22px Arial";
-  ctx.fillText("LEVEL 5 - FINAL WETLAND CHALLENGE", 20, 30);
+  ctx.fillText("WETLAND KEEPER - LEVEL " + currentLevel, 20, 30);
 
   ctx.font = "16px Arial";
   ctx.fillText("Score: " + score, 20, 60);
   ctx.fillText("Water: " + waterLevel + "%", 20, 85);
-  ctx.fillText("Protect all 4 species. Avoid pollution!", 20, 110);
+  ctx.fillText("Unlocked Level: " + unlockedLevel, 20, 110);
 
   animals.forEach(a => {
     const safe = waterLevel >= a.min && waterLevel <= a.max;
 
     ctx.font = "30px Arial";
     ctx.fillText(a.emoji, a.x, a.y);
-
     ctx.font = "12px Arial";
     ctx.fillStyle = safe ? "green" : "red";
     ctx.fillText(safe ? "SAFE" : "AT RISK", a.x - 15, a.y + 15);
@@ -127,35 +142,33 @@ function draw() {
     ctx.fillStyle = "#55352a";
     ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = "18px Arial";
-    ctx.fillText("☣️", h.x - 10, h.y + 6);
   });
 
   ctx.beginPath();
   ctx.fillStyle = "#ffcf33";
   ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#604600";
-  ctx.stroke();
 
   if (gameOver || gameWon) {
     ctx.fillStyle = "rgba(0,0,0,0.75)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.fillStyle = "white";
-    ctx.font = "bold 36px Arial";
     ctx.textAlign = "center";
+    ctx.font = "bold 32px Arial";
     ctx.fillText(
-      gameWon ? "ALL SPECIES PROTECTED!" : "POLLUTION HIT!",
+      gameWon ? "LEVEL " + currentLevel + " COMPLETED!" : "GAME OVER",
       canvas.width / 2,
       canvas.height / 2
     );
 
-    ctx.font = "20px Arial";
+    ctx.font = "18px Arial";
     ctx.fillText(
-      gameWon ? "You completed Level 5!" : "Try again!",
+      gameWon
+        ? currentLevel < 5 ? "Next level unlocked!" : "All five levels completed!"
+        : "Restart this level to try again.",
       canvas.width / 2,
-      canvas.height / 2 + 40
+      canvas.height / 2 + 38
     );
     ctx.textAlign = "left";
   }
@@ -170,14 +183,31 @@ function gameLoop() {
   }
 }
 
-const startButton = document.getElementById("startButton");
-if (startButton) {
-  startButton.addEventListener("click", startGame);
+function showLevelButtons() {
+  for (let level = 1; level <= 5; level++) {
+    const button = document.getElementById("level" + level + "Button");
+    if (button) {
+      button.disabled = level > unlockedLevel;
+      button.textContent = level > unlockedLevel
+        ? "Level " + level + " 🔒"
+        : "Level " + level;
+      button.onclick = () => startLevel(level);
+    }
+  }
 }
+
+for (let level = 1; level <= 5; level++) {
+  const button = document.getElementById("level" + level + "Button");
+  if (button) {
+    button.addEventListener("click", () => startLevel(level));
+  }
+}
+
+const startButton = document.getElementById("startButton");
+if (startButton) startButton.addEventListener("click", () => startLevel(1));
 
 const restartButton = document.getElementById("restartButton");
-if (restartButton) {
-  restartButton.addEventListener("click", startGame);
-}
+if (restartButton) restartButton.addEventListener("click", () => startLevel(currentLevel));
 
+showLevelButtons();
 draw();
