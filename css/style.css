@@ -1,0 +1,142 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #0b1e1a;
+    color: #f1f8f3;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+}
+
+.game-container {
+    width: 100%;
+    max-width: 1100px;
+}
+
+.game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.brand-icon {
+    font-size: 42px;
+}
+
+.brand h1 {
+    font-size: 28px;
+    color: #a5e6ad;
+}
+
+.brand p {
+    color: #a9c4b5;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.game-code {
+    border: 1px solid #426a55;
+    padding: 9px 16px;
+    border-radius: 20px;
+    color: #a5e6ad;
+    font-size: 13px;
+}
+
+.game-panel {
+    background: #16332b;
+    border: 1px solid #315b47;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.panel-heading h2 {
+    font-size: 19px;
+}
+
+.status {
+    color: #a5e6ad;
+    font-size: 11px;
+    letter-spacing: 1px;
+    border: 1px solid #426a55;
+    border-radius: 20px;
+    padding: 7px 12px;
+}
+
+.canvas-wrapper {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #9ac6a0;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.game-message {
+    text-align: center;
+    padding: 17px 5px 5px;
+    color: #b7d9c0;
+    font-size: 14px;
+}
+
+.game-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 18px;
+    color: #819d8c;
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 12px;
+    }
+
+    .brand h1 {
+        font-size: 21px;
+    }
+
+    .brand-icon {
+        font-size: 32px;
+    }
+
+    .game-panel {
+        padding: 12px;
+    }
+
+    .panel-heading h2 {
+        font-size: 15px;
+    }
+
+    .game-footer {
+        flex-direction: column;
+        text-align: center;
+    }
+}
