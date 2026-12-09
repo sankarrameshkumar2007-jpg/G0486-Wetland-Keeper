@@ -11,7 +11,9 @@ let waterLevel = 50;
 let score = 0;
 let gameOver = false;
 let gameWon = false;
+let paused = false;
 let running = false;
+let animationId = null;
 
 const settings = [
   { count: 3, hazards: 0, speed: 0 },
@@ -48,6 +50,10 @@ document.addEventListener("keydown", e => {
 
   if (e.key.toLowerCase() === "q") waterLevel = Math.max(0, waterLevel - 5);
   if (e.key.toLowerCase() === "e") waterLevel = Math.min(100, waterLevel + 5);
+
+  if (e.key.toLowerCase() === "p" && running && !gameOver && !gameWon) {
+    togglePause();
+  }
 });
 
 document.addEventListener("keyup", e => {
@@ -57,6 +63,8 @@ document.addEventListener("keyup", e => {
 function startLevel(level) {
   if (level > unlockedLevel || level > 5) return;
 
+  if (animationId !== null) cancelAnimationFrame(animationId);
+
   currentLevel = level;
   player.x = 450;
   player.y = 450;
@@ -64,14 +72,27 @@ function startLevel(level) {
   score = 0;
   gameOver = false;
   gameWon = false;
+  paused = false;
   running = true;
 
   createLevel();
-  requestAnimationFrame(gameLoop);
+  gameLoop();
+}
+
+function togglePause() {
+  if (!running || gameOver || gameWon) return;
+
+  paused = !paused;
+
+  if (!paused) {
+    gameLoop();
+  } else {
+    draw();
+  }
 }
 
 function update() {
-  if (!running || gameOver || gameWon) return;
+  if (!running || paused || gameOver || gameWon) return;
 
   if (keys["arrowleft"] || keys["a"]) player.x -= player.speed;
   if (keys["arrowright"] || keys["d"]) player.x += player.speed;
@@ -83,7 +104,6 @@ function update() {
 
   hazards.forEach(h => {
     h.x += h.speed;
-
     if (h.x < h.r || h.x > canvas.width - h.r) h.speed *= -1;
 
     if (Math.hypot(player.x - h.x, player.y - h.y) < player.radius + h.r) {
@@ -122,6 +142,7 @@ function draw() {
   ctx.fillText("Protected: " + animals.filter(a =>
     waterLevel >= a.min && waterLevel <= a.max
   ).length + "/" + animals.length, 20, 110);
+  ctx.fillText("Press P to pause/resume", 20, 135);
 
   animals.forEach(a => {
     const safe = waterLevel >= a.min && waterLevel <= a.max;
@@ -144,45 +165,40 @@ function draw() {
   ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
   ctx.fill();
 
-  if (gameOver || gameWon) {
+  if (paused || gameOver || gameWon) {
     ctx.fillStyle = "rgba(0,0,0,0.78)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = gameWon ? "#a8ffb0" : "#ffaaaa";
     ctx.textAlign = "center";
-    ctx.font = "bold 36px Arial";
-    ctx.fillText(
-      gameWon ? "LEVEL COMPLETED!" : "GAME OVER!",
-      canvas.width / 2,
-      canvas.height / 2 - 20
-    );
-
     ctx.fillStyle = "white";
-    ctx.font = "20px Arial";
+    ctx.font = "bold 36px Arial";
+
+    let message = "PAUSED";
+    if (gameOver) message = "GAME OVER!";
+    if (gameWon) message = "LEVEL COMPLETED!";
+
+    ctx.fillText(message, canvas.width / 2, canvas.height / 2);
+
+    ctx.font = "18px Arial";
     ctx.fillText(
-      gameWon
-        ? currentLevel === 5 ? "Congratulations! All 5 levels completed!" : "Level " + (currentLevel + 1) + " is unlocked!"
-        : "A pollution hazard hit you. Try again!",
+      paused ? "Press P or Resume to continue" :
+      gameWon ? "Use Next Level to continue" : "Use Restart to try again",
       canvas.width / 2,
-      canvas.height / 2 + 25
+      canvas.height / 2 + 40
     );
 
-    ctx.font = "16px Arial";
-    ctx.fillText(
-      "Use the Restart button to play again.",
-      canvas.width / 2,
-      canvas.height / 2 + 60
-    );
     ctx.textAlign = "left";
   }
 }
 
 function gameLoop() {
+  if (!running || paused) return;
+
   update();
   draw();
 
-  if (running && !gameOver && !gameWon) {
-    requestAnimationFrame(gameLoop);
+  if (running && !paused && !gameOver && !gameWon) {
+    animationId = requestAnimationFrame(gameLoop);
   }
 }
 
@@ -191,6 +207,20 @@ if (startButton) startButton.addEventListener("click", () => startLevel(1));
 
 const restartButton = document.getElementById("restartButton");
 if (restartButton) restartButton.addEventListener("click", () => startLevel(currentLevel));
+
+const pauseButton = document.getElementById("pauseButton");
+if (pauseButton) {
+  pauseButton.addEventListener("click", togglePause);
+}
+
+const nextButton = document.getElementById("nextLevelButton");
+if (nextButton) {
+  nextButton.addEventListener("click", () => {
+    if (gameWon && currentLevel < 5) {
+      startLevel(currentLevel + 1);
+    }
+  });
+}
 
 for (let level = 1; level <= 5; level++) {
   const button = document.getElementById("level" + level + "Button");
